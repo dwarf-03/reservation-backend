@@ -1,0 +1,113 @@
+---
+description: Spring Boot 4 + Java 25 standards for reservation-backend
+alwaysApply: true
+---
+
+# Spring Boot — reservation-backend
+
+## Stack
+
+- Java **25**, Spring Boot **4.0.6**
+- Starters: `spring-boot-starter-webmvc`, `spring-boot-starter-data-jpa`
+- DB: PostgreSQL (`runtime`)
+- API docs: `springdoc-openapi-starter-webmvc-ui` **3.0.2**
+- Base package: `com.edu.uniguajira.hdgarcia.reservation_backend`
+
+## Project structure (current)
+
+```
+reservation-backend/
+├── pom.xml
+├── mvnw, mvnw.cmd
+├── .mvn/wrapper/
+├── src/main/java/com/edu/uniguajira/hdgarcia/reservation_backend/
+│   └── ReservationBackendApplication.java
+├── src/main/resources/
+│   └── application.properties
+└── src/test/java/com/edu/uniguajira/hdgarcia/reservation_backend/
+    └── ReservationBackendApplicationTests.java
+```
+
+## Target package layout (use when adding features)
+
+Place new code under `com.edu.uniguajira.hdgarcia.reservation_backend`:
+
+| Package | Responsibility |
+|---------|----------------|
+| `config` | `@Configuration`, security, OpenAPI, CORS |
+| `controller` | REST endpoints (`@RestController`) |
+| `dto/request`, `dto/response` | API contracts (**Java records**) |
+| `entity` | JPA entities (`@Entity`) |
+| `repository` | Spring Data interfaces |
+| `service` | Business logic (`@Service`) |
+| `mapper` | Entity ↔ DTO mapping |
+| `exception` | Custom exceptions + `@RestControllerAdvice` |
+
+Do not put business logic in controllers or entities.
+
+## Naming
+
+- **English only** for classes, methods, fields, packages, and REST paths.
+- Classes: `PascalCase` (`ReservationController`, `CreateReservationRequest`).
+- Methods/fields: `camelCase` (`findById`, `guestEmail`).
+- Constants: `UPPER_SNAKE_CASE`.
+- REST: plural nouns, kebab-case paths (`/api/reservations/{id}`).
+
+## DTOs — Java records
+
+- All request/response DTOs **must** be `record` types in `dto.request` / `dto.response`.
+- Add Bean Validation on components: `@NotNull`, `@NotBlank`, `@Email`, `@Future`, etc.
+- Controllers: `@Valid` on `@RequestBody` records.
+- Do not use records for JPA entities.
+
+```java
+public record CreateReservationRequest(
+    @NotBlank String guestName,
+    @Email String guestEmail,
+    @Future LocalDate checkInDate
+) {}
+```
+
+## Javadoc
+
+- Every **public** class, method, and field must have up-to-date Javadoc.
+- Use `@param`, `@return`, `@throws` where applicable.
+- Keep descriptions concise; document business rules and side effects.
+- Private helpers: Javadoc only when logic is non-obvious.
+
+## Spring Boot practices
+
+- **Constructor injection** only; no `@Autowired` on fields.
+- Controllers stay thin: validate input, delegate to service, map to DTO/`ResponseEntity`.
+- Services are `@Transactional` at class or method level; read-only for queries.
+- Repositories extend `JpaRepository`; no business logic in repositories.
+- Return `ResponseEntity<T>` with correct HTTP status (`201` create, `204` delete, `404` not found).
+- Use `Optional` in persistence layer; avoid exposing `Optional` in REST responses.
+- Centralize errors in `@RestControllerAdvice` with consistent error body (RFC 7807 Problem Details when applicable).
+- Externalize config in `application.properties` / profiles; never hardcode credentials.
+- Use `jakarta.*` (validation, persistence), not `javax.*`.
+
+## JPA / persistence
+
+- Entities: explicit table/column names when needed; `equals`/`hashCode` on id only.
+- Prefer `FetchType.LAZY`; avoid `EAGER` collections unless justified.
+- No open session in view beyond what the stack provides; use DTOs for API responses.
+- Migrations: keep schema changes explicit and versioned when Flyway/Liquibase is added.
+
+## Testing
+
+- Slice tests (`@WebMvcTest`, `@DataJpaTest`) where possible; full `@SpringBootTest` for integration.
+- Test method names in English: `shouldReturn404WhenReservationNotFound`.
+- Use `@DisplayName` for readable test descriptions.
+
+## OpenAPI
+
+- Document public endpoints with springdoc annotations where useful (`@Operation`, `@ApiResponse`).
+- Keep controller paths aligned with generated OpenAPI.
+
+## General Java 25
+
+- Prefer immutability: records, `final` fields, unmodifiable collections.
+- Use `var` only when the type is obvious from the right-hand side.
+- No wildcard catches; no empty catch blocks.
+- Use meaningful domain types (`LocalDate`, `Instant`, `BigDecimal` for money), not raw strings.
